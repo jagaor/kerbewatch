@@ -1,0 +1,68 @@
+# Regla Sigma para detección de Kerberoasting mediante solicitudes de ticket RC4/HMAC-MD5.
+# Autor: Javier Garrido Ortiz
+#
+# Esta regla se apoya en el EventID 4769 (Kerberos Service Ticket Request) emitido
+# por el Domain Controller. Un atacante que realiza Kerberoasting solicita tickets
+# TGS para cuentas de servicio y fuerza su crackeo offline; para maximizar la
+# velocidad de cracking suele pedir el ticket con cifrado RC4 (0x17) o HMAC-MD5 (0x18)
+# en lugar de AES, incluso cuando el dominio soporta algoritmos modernos.
+
+# Identificador estable de la regla. No debe cambiar entre versiones.
+id: krb-001
+
+# Título descriptivo y legible de la detección.
+title: Kerberoasting via RC4 Ticket Request
+
+# Descripción ampliada del comportamiento detectado y su relevancia.
+description: >-
+  Detecta solicitudes de tickets de servicio Kerberos (TGS) cifradas con RC4
+  (0x17) o HMAC-MD5 (0x18). Este patrón es característico de Kerberoasting,
+  donde un atacante solicita tickets para cuentas de servicio y los crackea
+  offline para obtener credenciales en claro.
+
+# Estado del ciclo de vida de la regla: stable, test, experimental, deprecated.
+status: stable
+
+# Autor responsable del contenido de la regla.
+author: Javier Garrido Ortiz
+
+# Fecha de creación o última revisión significativa (formato ISO 8601).
+date: '2026-12-04'
+
+# Técnica MITRE ATT&CK principal asociada.
+mitre_technique: 'T1558'
+
+# Sub-técnica MITRE ATT&CK específica (Steal or Forge Kerberos Tickets: Kerberoasting).
+mitre_subtechnique: 'T1558.003'
+
+# Severidad asignada a las alertas generadas por esta regla.
+severity: high
+
+# Referencias externas que documentan la técnica y su detección.
+references:
+  - 'https://attack.mitre.org/techniques/T1558/003/'
+
+# Definición del origen de los eventos: seguridad de Windows en el Domain Controller.
+logsource:
+  product: windows
+  service: security
+
+# Bloque de detección. La condición selecciona eventos 4769 con tipos de cifrado RC4.
+detection:
+  # Selección de eventos de solicitud de ticket de servicio con cifrado débil.
+  selection:
+    EventID: 4769
+    TicketEncryptionType:
+      - '0x17'  # RC4-HMAC
+      - '0x18'  # RC4-HMAC-EXP
+  # Condición lógica que activa la regla cuando la selección coincide.
+  condition: selection
+
+# Posibles causas legítimas que podrían generar falsos positivos.
+falsepositives:
+  - 'Sistemas legados que no soportan AES'
+
+# Etiquetas de clasificación para integración con SIEM y mapeo ATT&CK.
+tags:
+  - 'attack.credential_access'
+  - 'attack.t1558.003'

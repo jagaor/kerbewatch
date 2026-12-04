@@ -1,0 +1,50 @@
+# Regla Sigma: Detección de Kerberoasting por volumen de solicitudes TGS
+# Autor: Javier Garrido Ortiz
+# Fecha: 2026-12-04
+# Estado: experimental
+#
+# Esta regla detecta un posible ataque Kerberoasting cuando se solicitan
+# múltiples tickets de servicio (TGS) en un corto periodo de tiempo.
+# El atacante enumera SPNs y solicita tickets para muchos servicios,
+# lo que genera un volumen anómalo de eventos 4769 con cifrado RC4 (0x17).
+#
+# NOTA IMPORTANTE: La correlación temporal (ventana de tiempo, umbral de
+# solicitudes) debe ser implementada por el SIEM. Esta regla actúa como
+# complemento de la regla kerberoasting_rc4.yml, que detecta solicitudes
+# individuales con RC4. Aquí solo se define el evento base; el SIEM aplicará
+# la lógica de agregación.
+
+id: krb-003
+title: Kerberoasting - High Volume TGS Requests
+description: >
+  Detecta un volumen elevado de solicitudes de tickets de servicio (TGS)
+  con cifrado RC4 (0x17) en un intervalo corto. Un atacante que realiza
+  Kerberoasting solicita tickets para múltiples SPNs en poco tiempo para
+  extraer y crackear los hashes. Esta regla se complementa con
+  kerberoasting_rc4.yml para detectar solicitudes individuales; la
+  correlación temporal y el umbral deben configurarse en el SIEM.
+status: experimental
+author: Javier Garrido Ortiz
+date: 2026-12-04
+mitre_technique: T1558
+mitre_subtechnique: T1558.003
+severity: medium
+
+# La detección se basa en el evento 4769 (solicitud de ticket de servicio)
+# con tipo de cifrado RC4. El SIEM debe contar múltiples ocurrencias en
+# una ventana de tiempo para activar la alerta de volumen.
+detection:
+  selection:
+    EventID: 4769
+    TicketEncryptionType|contains: '0x17'
+  condition: selection
+
+# Falsos positivos: aplicaciones o servicios que solicitan múltiples
+# tickets de forma legítima (por ejemplo, escaneos de inventario,
+# monitorización, o aplicaciones que acceden a muchos servicios).
+falsepositives:
+  - Aplicaciones que solicitan múltiples tickets de servicio de forma legítima
+  - Herramientas de monitorización o inventario que enumeran SPNs
+  - Scripts administrativos que acceden a varios servicios en poco tiempo
+
+level: medium

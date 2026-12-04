@@ -1,0 +1,53 @@
+# Regla Sigma: detección de AS-REP Roasting
+# Detecta solicitudes de TGT (EventID 4768) sobre cuentas que tienen
+# deshabilitada la preautenticación Kerberos (DONT_REQUIRE_PREAUTH).
+# Un atacante puede solicitar el AS-REP de estas cuentas sin conocer
+# la contraseña y crackear el hash offline.
+
+id: krb-002
+title: AS-REP Roasting - Pre-authentication Disabled
+description: >-
+  Detecta solicitudes de Ticket Granting Ticket (TGT) para cuentas de usuario
+  o servicio que tienen deshabilitada la preautenticación Kerberos
+  (flag DONT_REQUIRE_PREAUTH). En estos casos el KDC devuelve un AS-REP
+  cifrado con la clave derivada de la contraseña del usuario sin requerir
+  prueba de identidad previa, lo que permite a un atacante solicitar el
+  material cifrado y crackearlo offline (AS-REP Roasting).
+status: stable
+author: Javier Garrido Ortiz
+date: '2026-12-04'
+
+# Trazabilidad con MITRE ATT&CK
+mitre_technique: 'T1558'
+mitre_subtechnique: 'T1558.004'
+severity: high
+
+references:
+  - https://attack.mitre.org/techniques/T1558/004/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4768
+  - https://www.ired.team/offensive-security-experiments/active-directory-kerberos-abuse/as-rep-roasting-using-rubeus-and-hashcat
+
+# Origen del evento: registro de seguridad de Windows en el Domain Controller
+logsource:
+  product: windows
+  service: security
+
+detection:
+  # Selección principal: TGT emitido (Status 0x0) sin preautenticación (PreAuthType 0)
+  selection:
+    EventID: 4768
+    PreAuthType: '0'
+    Status: '0x0'
+  condition: selection
+
+# Falsos positivos conocidos
+falsepositives:
+  - Cuentas de servicio con compatibilidad Kerberos v4 (muy poco común)
+
+# Etiquetas ATT&CK para enriquecimiento en SIEM
+tags:
+  - attack.credential_access
+  - attack.t1558.004
+
+# Nivel Sigma (compatible con pipelines de conversión)
+level: high
